@@ -1,0 +1,31 @@
+name: PSX server refresh
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 13 * * 1-5'
+permissions:
+  contents: write
+concurrency:
+  group: psx-v11
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install requests beautifulsoup4
+      - run: python fetch_data.py
+      - run: node scan.js
+      - run: |
+          git config user.name 'PSX Scanner Bot'
+          git config user.email 'actions@users.noreply.github.com'
+          git add data/history.json data/results.json
+          git diff --cached --quiet || git commit -m 'Update PSX V11 snapshot'
+          git push
